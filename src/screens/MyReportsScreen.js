@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import ReportCard from '../components/ReportCard';
 import Card from '../components/Card';
-import { COLORS, REPORT_STATUS } from '../utils/constants';
+import { COLORS } from '../utils/constants';
 import { GRADIENTS, RADIUS, SPACING, SHADOWS } from '../utils/gradients';
 import { getMyReports } from '../services/apiService';
 import { useOffline } from '../contexts/OfflineContext';
@@ -86,19 +86,6 @@ const MyReportsScreen = ({ navigation }) => {
               {filteredReports.length} {filteredReports.length === 1 ? 'report' : 'reports'}
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.allReportsButton}
-            onPress={() => {
-              const parent = navigation.getParent();
-              if (parent) {
-                parent.navigate('ReportsTab');
-              }
-            }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="globe" size={20} color={COLORS.white} />
-            <Text style={styles.allReportsText}>All Reports</Text>
-          </TouchableOpacity>
         </View>
       </LinearGradient>
 
@@ -164,6 +151,21 @@ const MyReportsScreen = ({ navigation }) => {
         </ScrollView>
       </View>
 
+      <View style={styles.reportsSectionHeader}>
+        <Text style={styles.reportsSectionTitle}>Submitted reports</Text>
+        <TouchableOpacity
+          style={styles.allReportsButton}
+          onPress={() => navigation.navigate('ReportsTab')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Browse all community reports"
+        >
+          <Ionicons name="globe-outline" size={18} color={COLORS.primary} />
+          <Text style={styles.allReportsText}>All Reports</Text>
+          <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
+        </TouchableOpacity>
+      </View>
+
       {/* Reports List */}
       <FlatList
         data={filteredReports}
@@ -224,37 +226,52 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: SPACING.xl + 20,
-    paddingBottom: SPACING.lg,
+    paddingBottom: SPACING.xl,
     paddingHorizontal: SPACING.lg,
   },
   headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   headerTitle: {
     fontSize: 28,
     fontWeight: '800',
     color: COLORS.white,
     marginBottom: SPACING.xs,
+    textAlign: 'left',
   },
   headerSubtitle: {
     fontSize: 14,
     color: 'rgba(255,255,255,0.9)',
+    textAlign: 'left',
+  },
+  reportsSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    marginBottom: SPACING.sm,
+  },
+  reportsSectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text,
   },
   allReportsButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    gap: SPACING.xs,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: RADIUS.full,
-    gap: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    ...SHADOWS.small,
   },
   allReportsText: {
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '600',
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   statsContainer: {
     marginTop: -SPACING.lg,

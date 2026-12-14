@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, PieChart as PieChartIcon, Calendar, Download } from 'lucide-react';
+import { BarChart3, TrendingUp, PieChart as PieChartIcon, Download } from 'lucide-react';
 import {
-  LineChart,
-  Line,
   BarChart,
   Bar,
   PieChart,
@@ -12,7 +10,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
   AreaChart,
   Area

@@ -5,7 +5,11 @@ import { AuthProvider } from './src/contexts/AuthContext';
 import { OfflineProvider } from './src/contexts/OfflineContext';
 import MainNavigator from './src/navigation/MainNavigator';
 import { initializeStorage } from './src/services/storageService';
-import { setupNotificationListener, setupNotificationResponseListener } from './src/services/notificationService';
+import {
+  setupNotificationListener,
+  setupNotificationResponseListener,
+  addPushNotificationToCache,
+} from './src/services/notificationService';
 
 export default function App() {
   const [isReady, setIsReady] = useState(false);
@@ -31,15 +35,16 @@ export default function App() {
     // Set up notification listeners
     notificationListener.current = setupNotificationListener((notification) => {
       console.log('Notification received in foreground:', notification);
+      addPushNotificationToCache(notification);
     });
 
     responseListener.current = setupNotificationResponseListener((response) => {
       console.log('Notification tapped:', response);
+      addPushNotificationToCache(response.notification);
       
-      // Navigate to report details if notification contains reportId
       const reportId = response.notification.request.content.data?.reportId;
       if (reportId && navigationRef.current) {
-        navigationRef.current.navigate('ReportDetails', { id: reportId });
+        navigationRef.current.navigate('ReportDetails', { reportId });
       }
     });
 

@@ -17,7 +17,7 @@ import apiService from '../services/apiService';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import { COLORS } from '../utils/constants';
-import { GRADIENTS, RADIUS, SPACING, SHADOWS } from '../utils/gradients';
+import { RADIUS, SPACING, SHADOWS } from '../utils/gradients';
 import { validateEmail } from '../utils/helpers';
 
 const LoginScreen = ({ navigation }) => {

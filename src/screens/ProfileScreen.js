@@ -8,11 +8,13 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { COLORS } from '../utils/constants';
 
 const ProfileScreen = ({ navigation }) => {
   const { user, logout } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const handleLogout = () => {
     Alert.alert(
@@ -42,7 +44,13 @@ const ProfileScreen = ({ navigation }) => {
   );
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[
+        styles.contentContainer,
+        { paddingBottom: 88 + Math.max(insets.bottom, 16) },
+      ]}
+    >
       {/* Profile Header */}
       <View style={styles.header}>
         <View style={styles.avatarContainer}>
@@ -129,6 +137,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  contentContainer: {
+    width: '100%',
+  },
   header: {
     backgroundColor: COLORS.white,
     alignItems: 'center',
@@ -199,17 +210,21 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   footer: {
+    width: '100%',
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
   },
   version: {
     fontSize: 12,
     color: COLORS.textLight,
+    textAlign: 'center',
   },
   copyright: {
     fontSize: 12,
     color: COLORS.textLight,
     marginTop: 4,
+    textAlign: 'center',
   },
 });
 

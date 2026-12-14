@@ -14,7 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../utils/constants';
-import { GRADIENTS, RADIUS, SPACING, SHADOWS } from '../utils/gradients';
+import { GRADIENTS, RADIUS, SPACING } from '../utils/gradients';
 import Button from '../components/Button';
 import apiService from '../services/apiService';
 

@@ -8,7 +8,6 @@ import {
   Eye, 
   MapPin, 
   Calendar,
-  User,
   X,
   RefreshCw,
   ChevronLeft,

@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { REPORT_STATUS, CATEGORIES, COLORS } from '../utils/constants';
+import { REPORT_STATUS, CATEGORIES, COLORS, API_CONFIG } from '../utils/constants';
 import { RADIUS, SPACING, SHADOWS } from '../utils/gradients';
 import { formatDate } from '../utils/helpers';
 import Card from './Card';
@@ -20,10 +20,19 @@ const ReportCard = ({ report, onPress }) => {
   const status = REPORT_STATUS[statusKey] || REPORT_STATUS.PENDING;
   const category = CATEGORIES.find(cat => cat.id === report.category) || CATEGORIES[CATEGORIES.length - 1];
 
-  // Get photo URL - handle both backend format (photos array) and frontend format (image)
-  const photoUrl = report.photos?.[0]?.path 
-    ? `http://192.168.1.91:3000${report.photos[0].path}` 
-    : report.image;
+  const imageBaseUrl = API_CONFIG.BASE_URL.replace(/\/api\/?$/, '');
+  const getPhotoUrl = (photo) => {
+    const path = typeof photo === 'string' ? photo : photo?.path || photo?.uri;
+    if (!path) return null;
+    if (/^(https?:|file:|data:)/i.test(path)) return path;
+    return `${imageBaseUrl}/${path.replace(/^\/+/, '')}`;
+  };
+  const photos = (Array.isArray(report.photos) ? report.photos : [])
+    .map(getPhotoUrl)
+    .filter(Boolean);
+  const reportImages = photos.length > 0
+    ? photos
+    : [getPhotoUrl(report.image)].filter(Boolean);
 
   // Get location address - handle both backend format and frontend format
   const locationText = report.location?.address || report.location || 'Location not specified';
@@ -48,13 +57,28 @@ const ReportCard = ({ report, onPress }) => {
         </View>
       </View>
 
-      {photoUrl && (
+      {reportImages.length > 0 && (
         <View style={styles.imageContainer}>
-          <Image source={{ uri: photoUrl }} style={styles.image} resizeMode="cover" />
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.3)']}
-            style={styles.imageOverlay}
-          />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.imageList}
+          >
+            {reportImages.map((photoUrl, index) => (
+              <View key={`${photoUrl}-${index}`} style={styles.imageWrapper}>
+                <Image
+                  source={{ uri: photoUrl }}
+                  style={styles.image}
+                  resizeMode="cover"
+                  accessibilityLabel={`Report photo ${index + 1}`}
+                />
+                <LinearGradient
+                  colors={['transparent', 'rgba(0,0,0,0.3)']}
+                  style={styles.imageOverlay}
+                />
+              </View>
+            ))}
+          </ScrollView>
         </View>
       )}
 
@@ -146,8 +170,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginVertical: SPACING.sm,
   },
+  imageList: {
+    gap: SPACING.sm,
+  },
+  imageWrapper: {
+    borderRadius: RADIUS.md,
+    overflow: 'hidden',
+  },
   image: {
-    width: '100%',
+    width: 280,
     height: 200,
   },
   imageOverlay: {

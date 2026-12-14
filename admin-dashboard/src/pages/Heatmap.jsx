@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { MapPin, Filter, Layers } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import toast from 'react-hot-toast';
@@ -13,6 +13,13 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+const STATUS_STYLES = {
+  pending: { color: '#f59e0b', swatch: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700' },
+  'in-progress': { color: '#3b82f6', swatch: 'bg-blue-500', badge: 'bg-blue-100 text-blue-700' },
+  resolved: { color: '#10b981', swatch: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700' },
+  rejected: { color: '#ef4444', swatch: 'bg-red-500', badge: 'bg-red-100 text-red-700' }
+};
 
 export default function Heatmap() {
   const [reports, setReports] = useState([]);
@@ -45,21 +52,11 @@ export default function Heatmap() {
     ? reports 
     : reports.filter(r => r.status === filter);
 
-  const getMarkerColor = (status) => {
-    const colors = {
-      pending: '#14B8A6',
-      'in-progress': '#06B6D4',
-      resolved: '#10b981',
-      rejected: '#6b7280'
-    };
-    return colors[status] || '#6b7280';
-  };
-
   const customIcon = (status) => {
     return L.divIcon({
       className: 'custom-marker',
       html: `<div style="
-        background: ${getMarkerColor(status)};
+        background: ${STATUS_STYLES[status]?.color || '#6b7280'};
         width: 24px;
         height: 24px;
         border-radius: 50%;
@@ -119,7 +116,7 @@ export default function Heatmap() {
               <p className="text-sm opacity-90">Pending</p>
               <p className="text-3xl font-black mt-1">{reports.filter(r => r.status === 'pending').length}</p>
             </div>
-            <div className="w-3 h-3 rounded-full bg-gray-100"></div>
+            <div className={`w-3 h-3 rounded-full ${STATUS_STYLES.pending.swatch}`}></div>
           </div>
         </div>
         <div className="bg-gradient-to-br from-teal-500 to-cyan-600 rounded-xl p-4 text-white shadow-lg">
@@ -128,7 +125,7 @@ export default function Heatmap() {
               <p className="text-sm opacity-90">In Progress</p>
               <p className="text-3xl font-black mt-1">{reports.filter(r => r.status === 'in-progress').length}</p>
             </div>
-            <div className="w-3 h-3 rounded-full bg-teal-300"></div>
+            <div className={`w-3 h-3 rounded-full ${STATUS_STYLES['in-progress'].swatch}`}></div>
           </div>
         </div>
         <div className="bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl p-4 text-white shadow-lg">
@@ -137,7 +134,7 @@ export default function Heatmap() {
               <p className="text-sm opacity-90">Resolved</p>
               <p className="text-3xl font-black mt-1">{reports.filter(r => r.status === 'resolved').length}</p>
             </div>
-            <div className="w-3 h-3 rounded-full bg-emerald-300"></div>
+            <div className={`w-3 h-3 rounded-full ${STATUS_STYLES.resolved.swatch}`}></div>
           </div>
         </div>
         <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl p-4 text-white shadow-lg">
@@ -146,7 +143,7 @@ export default function Heatmap() {
               <p className="text-sm opacity-90">Rejected</p>
               <p className="text-3xl font-black mt-1">{reports.filter(r => r.status === 'rejected').length}</p>
             </div>
-            <div className="w-3 h-3 rounded-full bg-emerald-300"></div>
+            <div className={`w-3 h-3 rounded-full ${STATUS_STYLES.rejected.swatch}`}></div>
           </div>
         </div>
       </div>
@@ -174,10 +171,7 @@ export default function Heatmap() {
                   <h3 className="font-bold text-gray-900 mb-1">{report.title}</h3>
                   <p className="text-sm text-gray-600 mb-2">{report.category}</p>
                   <span className={`text-xs px-2 py-1 rounded-full font-semibold ${
-                    report.status === 'resolved' ? 'bg-emerald-100 text-emerald-700' :
-                    report.status === 'in-progress' ? 'bg-cyan-100 text-cyan-700' :
-                    report.status === 'pending' ? 'bg-gray-100 text-gray-700' :
-                    'bg-gray-100 text-gray-700'
+                    STATUS_STYLES[report.status]?.badge || 'bg-gray-100 text-gray-700'
                   }`}>
                     {report.status.toUpperCase().replace('-', ' ')}
                   </span>
@@ -196,19 +190,19 @@ export default function Heatmap() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-4 h-4 rounded-full bg-gray-100 border-2 border-white shadow"></div>
+            <div className={`w-4 h-4 rounded-full ${STATUS_STYLES.pending.swatch} border-2 border-white shadow`}></div>
             <span className="text-sm font-medium text-gray-700">Pending</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-4 h-4 rounded-full bg-teal-500 border-2 border-white shadow"></div>
+            <div className={`w-4 h-4 rounded-full ${STATUS_STYLES['in-progress'].swatch} border-2 border-white shadow`}></div>
             <span className="text-sm font-medium text-gray-700">In Progress</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow"></div>
+            <div className={`w-4 h-4 rounded-full ${STATUS_STYLES.resolved.swatch} border-2 border-white shadow`}></div>
             <span className="text-sm font-medium text-gray-700">Resolved</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow"></div>
+            <div className={`w-4 h-4 rounded-full ${STATUS_STYLES.rejected.swatch} border-2 border-white shadow`}></div>
             <span className="text-sm font-medium text-gray-700">Rejected</span>
           </div>
         </div>

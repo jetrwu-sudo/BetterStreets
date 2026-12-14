@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import ReportCard from '../components/ReportCard';
 import Card from '../components/Card';
-import { COLORS, REPORT_STATUS } from '../utils/constants';
+import { COLORS } from '../utils/constants';
 import { GRADIENTS, RADIUS, SPACING, SHADOWS } from '../utils/gradients';
 import { getReports } from '../services/apiService';
 import { useFocusEffect } from '@react-navigation/native';
@@ -81,19 +81,6 @@ const AllReportsScreen = ({ navigation }) => {
               {filteredReports.length} {filteredReports.length === 1 ? 'report' : 'reports'}
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.myReportsButton}
-            onPress={() => {
-              const parent = navigation.getParent();
-              if (parent) {
-                parent.navigate('MyReportsTab');
-              }
-            }}
-            activeOpacity={0.8}
-          >
-            <Ionicons name="person" size={20} color={COLORS.white} />
-            <Text style={styles.myReportsText}>My Reports</Text>
-          </TouchableOpacity>
         </View>
       </LinearGradient>
 
@@ -159,6 +146,21 @@ const AllReportsScreen = ({ navigation }) => {
         </ScrollView>
       </View>
 
+      <View style={styles.reportsSectionHeader}>
+        <Text style={styles.reportsSectionTitle}>Reports</Text>
+        <TouchableOpacity
+          style={styles.myReportsButton}
+          onPress={() => navigation.navigate('MyReportsTab')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Open my reports"
+        >
+          <Ionicons name="person-circle-outline" size={19} color={COLORS.primary} />
+          <Text style={styles.myReportsText}>My Reports</Text>
+          <Ionicons name="chevron-forward" size={16} color={COLORS.primary} />
+        </TouchableOpacity>
+      </View>
+
       {/* Reports List */}
       {filteredReports.length === 0 ? (
         <View style={styles.emptyContainer}>
@@ -214,37 +216,23 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingTop: SPACING.xl + 20,
-    paddingBottom: SPACING.lg,
+    paddingBottom: SPACING.xl,
     paddingHorizontal: SPACING.lg,
   },
   headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   headerTitle: {
     fontSize: 28,
     fontWeight: '800',
     color: COLORS.white,
     marginBottom: SPACING.xs,
+    textAlign: 'left',
   },
   headerSubtitle: {
     fontSize: 14,
     color: 'rgba(255,255,255,0.9)',
-  },
-  myReportsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.full,
-    gap: SPACING.xs,
-  },
-  myReportsText: {
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '600',
+    textAlign: 'left',
   },
   statsContainer: {
     marginTop: -SPACING.lg,
@@ -288,6 +276,35 @@ const styles = StyleSheet.create({
   filterContainer: {
     paddingHorizontal: SPACING.md,
     marginBottom: SPACING.md,
+  },
+  reportsSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    marginBottom: SPACING.sm,
+  },
+  reportsSectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  myReportsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+    ...SHADOWS.small,
+  },
+  myReportsText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '700',
   },
   filterScroll: {
     paddingHorizontal: SPACING.xs,

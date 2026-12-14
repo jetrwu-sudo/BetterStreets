@@ -19,7 +19,7 @@ import Input from '../components/Input';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import { COLORS, CATEGORIES } from '../utils/constants';
-import { GRADIENTS, RADIUS, SPACING, SHADOWS } from '../utils/gradients';
+import { RADIUS, SPACING, SHADOWS } from '../utils/gradients';
 import { getCurrentLocation, getAddressFromCoordinates } from '../utils/locationHelper';
 import { submitReport } from '../services/apiService';
 import { useOffline } from '../contexts/OfflineContext';

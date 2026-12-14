@@ -7,7 +7,6 @@ import { getImageUrl, handleImageError } from '../utils/imageHelper';
 import {
   ArrowLeft,
   MapPin,
-  Calendar,
   User,
   Phone,
   Mail,

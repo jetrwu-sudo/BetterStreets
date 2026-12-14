@@ -13,11 +13,10 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
-import apiService from '../services/apiService';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import { COLORS } from '../utils/constants';
-import { GRADIENTS, RADIUS, SPACING, SHADOWS } from '../utils/gradients';
+import { RADIUS, SPACING, SHADOWS } from '../utils/gradients';
 import { validateEmail, validatePhone } from '../utils/helpers';
 
 const RegisterScreen = ({ navigation }) => {

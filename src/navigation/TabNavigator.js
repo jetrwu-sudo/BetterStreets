@@ -1,10 +1,10 @@
 import React from 'react';
-import { View, Platform, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../utils/constants';
 import { GRADIENTS, RADIUS, SHADOWS } from '../utils/gradients';
 import { getData } from '../services/storageService';
@@ -24,6 +24,7 @@ const READ_NOTIFICATIONS_KEY = '@betterstreets_read_notifications';
 
 const TabNavigator = () => {
   const [unreadCount, setUnreadCount] = React.useState(0);
+  const insets = useSafeAreaInsets();
 
   const getUnreadCount = async () => {
     try {
@@ -101,7 +102,7 @@ const TabNavigator = () => {
         tabBarInactiveTintColor: COLORS.textSecondary,
         tabBarStyle: {
           position: 'absolute',
-          bottom: 16,
+          bottom: Math.max(insets.bottom, 16),
           left: 16,
           right: 16,
           elevation: 12,
@@ -119,6 +120,9 @@ const TabNavigator = () => {
           marginTop: -2,
         },
         tabBarItemStyle: {
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
           paddingVertical: 8,
         },
         headerStyle: {
@@ -227,6 +231,7 @@ const TabNavigator = () => {
           title: 'My Reports',
           headerShown: false,
           tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' },
         }}
       />
       <Tab.Screen
@@ -236,6 +241,7 @@ const TabNavigator = () => {
           title: 'Map',
           headerTitle: 'Issue Heatmap',
           tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' },
         }}
       />
       <Tab.Screen
@@ -245,6 +251,7 @@ const TabNavigator = () => {
           title: 'Updates',
           headerTitle: 'Announcements',
           tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' },
         }}
       />
     </Tab.Navigator>
@@ -255,6 +262,8 @@ const styles = StyleSheet.create({
   specialButtonContainer: {
     position: 'absolute',
     top: -25,
+    left: 0,
+    right: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },

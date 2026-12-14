@@ -4,6 +4,9 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
@@ -11,21 +14,30 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { useAuth } from '../contexts/AuthContext';
-import apiService from '../services/apiService';
+import { getAnnouncements, getMyReports } from '../services/apiService';
 import { getData, saveData } from '../services/storageService';
-import { COLORS, STORAGE_KEYS } from '../utils/constants';
+import { COLORS } from '../utils/constants';
 import { SPACING, RADIUS, SHADOWS } from '../utils/gradients';
+import { formatDateTime } from '../utils/helpers';
 
 const NOTIFICATION_STORAGE_KEY = '@betterstreets_notifications';
 const READ_NOTIFICATIONS_KEY = '@betterstreets_read_notifications';
 
+const formatStatus = (status) => {
+  const normalized = String(status || '').replace(/-/g, ' ');
+  return normalized
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
+
 const NotificationsScreen = ({ navigation }) => {
-  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [readNotifications, setReadNotifications] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
 
   const loadReadNotifications = async () => {
     try {
@@ -49,12 +61,16 @@ const NotificationsScreen = ({ navigation }) => {
   const fetchNotifications = async () => {
     try {
       // Fetch announcements
-      const announcementsResponse = await apiService.get('/announcements');
-      const announcements = announcementsResponse.announcements || [];
+      const announcementsResponse = await getAnnouncements();
+      const announcements = announcementsResponse.success
+        ? announcementsResponse.data
+        : [];
 
       // Fetch user's reports to get status updates
-      const reportsResponse = await apiService.get('/reports/user');
-      const userReports = reportsResponse.reports || [];
+      const reportsResponse = await getMyReports();
+      const userReports = reportsResponse.success
+        ? reportsResponse.data
+        : [];
 
       // Create notification objects
       const notificationsList = [];
@@ -65,8 +81,8 @@ const NotificationsScreen = ({ navigation }) => {
           id: `announcement_${announcement._id}`,
           type: 'announcement',
           title: announcement.title,
-          message: announcement.message,
-          date: new Date(announcement.createdAt),
+          message: announcement.content || announcement.message || '',
+          date: new Date(announcement.createdAt || Date.now()),
           priority: announcement.priority || 'normal',
           icon: 'megaphone',
           iconColor: announcement.priority === 'urgent' ? COLORS.error : COLORS.primary,
@@ -84,8 +100,9 @@ const NotificationsScreen = ({ navigation }) => {
             id: `report_${report._id}_${latestStatus.timestamp}`,
             type: 'report_update',
             title: `Report Status Updated`,
-            message: `Your report "${report.category}" is now ${latestStatus.status}`,
-            date: new Date(latestStatus.timestamp),
+            message: latestStatus.remarks ||
+              `Your report "${report.title || report.category}" is now ${formatStatus(latestStatus.status)}`,
+            date: new Date(latestStatus.timestamp || report.updatedAt || Date.now()),
             priority: 'normal',
             icon: getStatusIcon(latestStatus.status),
             iconColor: getStatusColor(latestStatus.status),
@@ -104,7 +121,10 @@ const NotificationsScreen = ({ navigation }) => {
       // Load from cache if available
       const cachedNotifications = await getData(NOTIFICATION_STORAGE_KEY);
       if (cachedNotifications) {
-        setNotifications(cachedNotifications);
+        setNotifications(cachedNotifications.map(notification => ({
+          ...notification,
+          date: new Date(notification.date),
+        })));
       }
     } finally {
       setLoading(false);
@@ -113,7 +133,8 @@ const NotificationsScreen = ({ navigation }) => {
   };
 
   const getStatusIcon = (status) => {
-    switch (status.toLowerCase()) {
+    switch (String(status).toLowerCase()) {
+      case 'in-progress':
       case 'in progress':
         return 'construct';
       case 'resolved':
@@ -126,7 +147,8 @@ const NotificationsScreen = ({ navigation }) => {
   };
 
   const getStatusColor = (status) => {
-    switch (status.toLowerCase()) {
+    switch (String(status).toLowerCase()) {
+      case 'in-progress':
       case 'in progress':
         return COLORS.warning;
       case 'resolved':
@@ -161,12 +183,7 @@ const NotificationsScreen = ({ navigation }) => {
     if (notification.type === 'report_update') {
       navigation.navigate('ReportDetails', { reportId: notification.data.reportId });
     } else if (notification.type === 'announcement') {
-      // Show full announcement
-      Alert.alert(
-        notification.title,
-        notification.message,
-        [{ text: 'OK' }]
-      );
+      setSelectedAnnouncement(notification.data || notification);
     }
   };
 
@@ -290,6 +307,79 @@ const NotificationsScreen = ({ navigation }) => {
         }
         showsVerticalScrollIndicator={false}
       />
+      <Modal
+        visible={Boolean(selectedAnnouncement)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedAnnouncement(null)}
+      >
+        <View style={styles.modalContainer}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setSelectedAnnouncement(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Close announcement"
+          />
+          {selectedAnnouncement && (
+            <View style={styles.announcementSheet}>
+              <View style={styles.sheetHandle} />
+              <View style={styles.detailHeader}>
+                <View style={styles.detailIcon}>
+                  <Ionicons name="megaphone" size={24} color={COLORS.primary} />
+                </View>
+                <TouchableOpacity
+                  onPress={() => setSelectedAnnouncement(null)}
+                  style={styles.closeButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close announcement"
+                >
+                  <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView
+                style={styles.detailScroll}
+                contentContainerStyle={styles.detailContent}
+                showsVerticalScrollIndicator={false}
+              >
+                <Text style={styles.detailEyebrow}>COMMUNITY ANNOUNCEMENT</Text>
+                <Text style={styles.detailTitle}>
+                  {selectedAnnouncement.title || 'Announcement'}
+                </Text>
+                <View style={styles.detailMeta}>
+                  {!!selectedAnnouncement.category && (
+                    <Text style={styles.metaChip}>{selectedAnnouncement.category}</Text>
+                  )}
+                  {!!selectedAnnouncement.priority && selectedAnnouncement.priority !== 'normal' && (
+                    <Text style={[styles.metaChip, styles.priorityChip]}>
+                      {selectedAnnouncement.priority}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.detailDate}>
+                  {formatDateTime(selectedAnnouncement.createdAt || selectedAnnouncement.date)}
+                </Text>
+                <Text style={styles.detailMessage}>
+                  {selectedAnnouncement.content ||
+                    selectedAnnouncement.message ||
+                    'No additional details are available for this announcement.'}
+                </Text>
+                <Text style={styles.detailAuthor}>
+                  Posted by {typeof selectedAnnouncement.author === 'object'
+                    ? selectedAnnouncement.author?.name || 'Barangay Admin'
+                    : selectedAnnouncement.author || 'Barangay Admin'}
+                </Text>
+              </ScrollView>
+              <TouchableOpacity
+                style={styles.doneButton}
+                onPress={() => setSelectedAnnouncement(null)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.doneButtonText}>Done</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -406,6 +496,126 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: 'center',
     lineHeight: 24,
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(17,24,39,0.35)',
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  announcementSheet: {
+    width: '100%',
+    maxHeight: '88%',
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.lg,
+  },
+  sheetHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.border,
+    marginBottom: SPACING.md,
+  },
+  detailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+  detailIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: `${COLORS.primary}18`,
+  },
+  closeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.background,
+  },
+  detailScroll: {
+    flexShrink: 1,
+  },
+  detailContent: {
+    paddingBottom: SPACING.md,
+  },
+  detailEyebrow: {
+    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: SPACING.xs,
+  },
+  detailTitle: {
+    color: COLORS.text,
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 30,
+    marginBottom: SPACING.sm,
+  },
+  detailMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  metaChip: {
+    color: COLORS.primaryDark,
+    backgroundColor: `${COLORS.primary}18`,
+    borderRadius: RADIUS.full,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 5,
+    fontSize: 12,
+    fontWeight: '700',
+    overflow: 'hidden',
+    textTransform: 'capitalize',
+  },
+  priorityChip: {
+    color: COLORS.error,
+    backgroundColor: `${COLORS.error}15`,
+  },
+  detailDate: {
+    color: COLORS.textLight,
+    fontSize: 13,
+    marginBottom: SPACING.lg,
+  },
+  detailMessage: {
+    color: COLORS.text,
+    fontSize: 16,
+    lineHeight: 25,
+    marginBottom: SPACING.lg,
+  },
+  detailAuthor: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: SPACING.md,
+  },
+  doneButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.md,
+    minHeight: 48,
+    marginTop: SPACING.sm,
+  },
+  doneButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
 

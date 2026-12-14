@@ -1,23 +1,71 @@
-import { useState } from 'react';
-import { Settings as SettingsIcon, Save, Bell, Shield, Database, Mail, Globe, Key, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Save, Bell, Shield, Database, Mail, Globe, Key, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
+import { getSystemInfo } from '../services/api';
+
+const formatUptime = (seconds) => {
+  if (!Number.isFinite(seconds)) return '—';
+
+  const totalMinutes = Math.floor(seconds / 60);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+};
 
 export default function Settings() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
+  const [systemInfo, setSystemInfo] = useState(null);
+  const [systemInfoLoading, setSystemInfoLoading] = useState(true);
+  const [systemInfoError, setSystemInfoError] = useState(false);
   
   const [settings, setSettings] = useState({
     siteName: 'BetterStreets Camaman-an',
     siteEmail: 'admin@betterstreets.local',
     notificationsEnabled: true,
     emailNotifications: true,
-    autoAssignment: false,
     maintenanceMode: false,
     dataRetentionDays: 365,
     maxPhotoSize: 5,
     maxPhotosPerReport: 5
   });
+
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+
+    let active = true;
+    const loadSystemInfo = async () => {
+      try {
+        const response = await getSystemInfo();
+        if (!response.data.success) {
+          throw new Error(response.data.message || 'Failed to load system information');
+        }
+
+        if (active) {
+          setSystemInfo(response.data.data);
+          setSystemInfoError(false);
+        }
+      } catch (error) {
+        console.error('Failed to load system information:', error);
+        if (active) setSystemInfoError(true);
+      } finally {
+        if (active) setSystemInfoLoading(false);
+      }
+    };
+
+    loadSystemInfo();
+    const intervalId = setInterval(loadSystemInfo, 60000);
+
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
+  }, [isAdmin]);
 
   const handleSave = () => {
     toast.success('Settings saved successfully!');
@@ -186,21 +234,6 @@ export default function Settings() {
                 <div className="w-14 h-7 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
-            <div className="flex items-center justify-between p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl">
-              <div>
-                <p className="font-bold text-gray-900">Auto-Assignment</p>
-                <p className="text-sm text-gray-600">Automatically assign reports to workers</p>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.autoAssignment}
-                  onChange={(e) => setSettings({ ...settings, autoAssignment: e.target.checked })}
-                  className="sr-only peer"
-                />
-                <div className="w-14 h-7 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-amber-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-gray-100"></div>
-              </label>
-            </div>
           </div>
         </div>
         )}
@@ -319,21 +352,34 @@ export default function Settings() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
             <p className="text-sm opacity-90">Version</p>
-            <p className="text-2xl font-black mt-1">1.0.0</p>
+            <p className="text-2xl font-black mt-1">
+              {systemInfoLoading ? 'Loading…' : systemInfo?.version || '—'}
+            </p>
           </div>
           <div>
-            <p className="text-sm opacity-90">Uptime</p>
-            <p className="text-2xl font-black mt-1">99.8%</p>
+            <p className="text-sm opacity-90">API Uptime</p>
+            <p className="text-2xl font-black mt-1">
+              {systemInfoLoading ? 'Loading…' : formatUptime(systemInfo?.uptimeSeconds)}
+            </p>
           </div>
           <div>
             <p className="text-sm opacity-90">Total Users</p>
-            <p className="text-2xl font-black mt-1">245</p>
+            <p className="text-2xl font-black mt-1">
+              {systemInfoLoading ? 'Loading…' : systemInfo?.totalUsers?.toLocaleString() ?? '—'}
+            </p>
           </div>
           <div>
             <p className="text-sm opacity-90">Total Reports</p>
-            <p className="text-2xl font-black mt-1">1,234</p>
+            <p className="text-2xl font-black mt-1">
+              {systemInfoLoading ? 'Loading…' : systemInfo?.totalReports?.toLocaleString() ?? '—'}
+            </p>
           </div>
         </div>
+        {systemInfoError && (
+          <p className="mt-4 text-sm text-white/90">
+            Could not refresh system information. Check that the backend is running and try reloading this page.
+          </p>
+        )}
       </div>
       )}
     </div>

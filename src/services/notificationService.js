@@ -1,8 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
 import api from './apiService';
+import { getData, saveData } from './storageService';
+
+const NOTIFICATION_STORAGE_KEY = '@betterstreets_notifications';
+const READ_NOTIFICATIONS_KEY = '@betterstreets_read_notifications';
 
 // Configure notification handler
 Notifications.setNotificationHandler({
@@ -21,23 +24,14 @@ export const registerForPushNotificationsAsync = async () => {
   try {
     let token;
 
-    // Check if running in Expo Go
-    const isExpoGo = Constants.appOwnership === 'expo';
+    const isExpoGo = Constants.appOwnership === 'expo' ||
+      Constants.executionEnvironment === 'storeClient';
     
     if (isExpoGo) {
       console.log('⚠️  Push notifications are not supported in Expo Go (SDK 53+)');
       console.log('📱 They will work in production build (EAS Build APK)');
       console.log('💡 To test now: use "eas build --profile development" or skip for now');
       return null;
-    }
-
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#10B981',
-      });
     }
 
     if (Device.isDevice) {
@@ -55,8 +49,9 @@ export const registerForPushNotificationsAsync = async () => {
       }
       
       // Get the push token
-      const projectId = Constants?.expoConfig?.extra?.eas?.projectId || 
-                       Constants?.easConfig?.projectId;
+      const projectId =
+        Constants?.expoConfig?.extra?.eas?.projectId ||
+        Constants?.easConfig?.projectId;
       
       const tokenData = await Notifications.getExpoPushTokenAsync(
         projectId ? { projectId } : undefined
@@ -139,6 +134,49 @@ export const setupNotificationResponseListener = (callback) => {
   });
 
   return () => subscription.remove();
+};
+
+/**
+ * Store an incoming push notification in the app's notification list.
+ * This keeps foreground and tapped pushes visible in the Notifications screen.
+ */
+export const addPushNotificationToCache = async (notification) => {
+  try {
+    const content = notification.request?.content || notification.content || {};
+    const data = content.data || {};
+    const identifier = notification.request?.identifier ||
+      data.reportId ||
+      `${Date.now()}`;
+    const title = content.title || 'BetterStreets Update';
+    const message = content.body || 'You have a new update.';
+
+    const cached = await getData(NOTIFICATION_STORAGE_KEY) || [];
+    const id = data.reportId
+      ? `push_report_${data.reportId}_${identifier}`
+      : `push_${identifier}`;
+
+    const newNotification = {
+      id,
+      type: data.reportId ? 'report_update' : 'push',
+      title,
+      message,
+      date: new Date().toISOString(),
+      priority: 'normal',
+      icon: data.reportId ? 'document-text' : 'notifications',
+      iconColor: '#10B981',
+      data,
+    };
+
+    const filtered = cached.filter(item => item.id !== id);
+    await saveData(NOTIFICATION_STORAGE_KEY, [newNotification, ...filtered].slice(0, 100));
+
+    const readIds = await getData(READ_NOTIFICATIONS_KEY) || [];
+    await saveData(READ_NOTIFICATIONS_KEY, readIds.filter(readId => readId !== id));
+
+    await setBadgeCount((await getBadgeCount()) + 1);
+  } catch (error) {
+    console.error('Error caching push notification:', error);
+  }
 };
 
 /**
